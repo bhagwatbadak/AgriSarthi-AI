@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Model training outputs & big files (don't push these to GitHub)
+ai-service/runs/
+ai-service/weights/*.pt
+ai-service/weights/*.onnx
+ai-service/data/images/*/*
+ai-service/data/labels/*/*
+!ai-service/data/images/*/.gitkeep
+!ai-service/data/labels/*/.gitkeep
+*.pt
+*.onnx
+detection_output.jpg
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriSarthi - Smart Farm Monitoring</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- MQTT.js CDN -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            background: 
+                linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.6)),
+                url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px 20px;
+            border-radius: 30px;
+            color: white;
+            text-decoration: none;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: 0.3s;
+            font-weight: 600;
+        }
+        .back-btn:hover { background: #7CFF00; color: black; transform: scale(1.05); }
+
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        header h1 { margin: 0; font-size: 36px; letter-spacing: 2px; color: #7CFF00; }
+        header p { margin-top: 8px; font-size: 14px; opacity: 0.8; }
+
+        main {
+            max-width: 1300px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.15);
+            transition: 0.4s ease;
+        }
+        .card:hover { transform: translateY(-5px); background: rgba(255, 255, 255, 0.15); }
+        .card h2 { text-align: center; font-size: 1.1rem; margin-bottom: 20px; text-transform: uppercase; }
+
+        .data-value {
+            text-align: center;
+            font-size: 56px;
+            font-weight: 800;
+            color: #7CFF00;
+            text-shadow: 0 0 20px rgba(124,255,0,0.3);
+        }
+
+        .data-label {
+            text-align: center;
+            font-size: 16px;
+            margin-top: 10px;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .mqtt-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .status-connected {
+            background-color: #7CFF00;
+            box-shadow: 0 0 10px rgba(124,255,0,0.7);
+            animation: pulse 2s infinite;
+        }
+
+        .status-disconnected {
+            background-color: #ff5252;
+        }
+
+        .status-waiting {
+            background-color: #ff9800;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .mqtt-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .mqtt-btn {
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 180px;
+            justify-content: center;
+        }
+
+        .mqtt-btn-connect {
+            background: linear-gradient(135deg, #7CFF00, #66d600);
+            color: #000;
+        }
+
+        .mqtt-btn-disconnect {
+            background: linear-gradient(135deg, #ff5252, #e53935);
+            color: white;
+        }
+
+        .mqtt-btn-test {
+            background: linear-gradient(135deg, #2196f3, #1976d2);
+            color: white;
+        }
+
+        .mqtt-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .mqtt-btn:active {
+            transform: translateY(0);
+        }
+
+        .mqtt-btn i {
+            font-size: 16px;
+        }
+
+        footer { text-align: center; padding: 30px; background: rgba(0,0,0,0.6); font-size: 13px; }
+
+        .debug-panel {
+            background: rgba(0,0,0,0.8);
+            border: 1px solid #7CFF00;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .debug-title {
+            color: #7CFF00;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .debug-log {
+            color: #00e5ff;
+            margin: 2px 0;
+        }
+
+        .debug-error {
+            color: #ff5252;
+        }
+
+        .debug-success {
+            color: #7CFF00;
+        }
+    </style>
+</head>
+
+<body>
+
+<a href="dashboard.html" class="back-btn">⬅ Dashboard</a>
+
+<header>
+    <h1><i class="fas fa-leaf"></i> AgriSarthi Smart Farm</h1>
+    <p>Live Plot Health & Environmental Intelligence | MQTT Real-time Data</p>
+</header>
+
+<main>
+    <div class="dashboard-grid">
+        <div class="card">
+            <h2><i class="fas fa-thermometer-half"></i> Air Temperature</h2>
+            <div class="data-value" id="temp-val">-- °C</div>
+            <div class="mqtt-status">
+                <span class="status-indicator status-disconnected" id="temp-status"></span>
+                <span id="temp-topic">Not connected</span>
+            </div>
+        </div>
+        <div class="card">
+            <h2><i class="fas fa-tint"></i> Air Humidity</h2>
+            <div class="data-value" id="humid-val">-- %</div>
+            <div class="mqtt-status">
+                <span class="status-indicator status-disconnected" id="humid-status"></span>
+                <span id="humid-topic">Not connected</span>
+            </div>
+        </div>
+        <div class="card">
+            <h2><i class="fas fa-wind"></i> Air Quality</h2>
+            <div class="data-value" id="gas-val">--</div>
+            <div class="data-label" id="gas-status">No Data</div>
+        </div>
+        <div class="card">
+            <h2><i class="fas fa-seedling"></i> Soil Moisture</h2>
+            <div class="data-value" id="soil-val">--</div>
+            <div class="data-label" id="soil-status">No Data</div>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="card">
+            <h2>Temperature Trend (Last 10 readings)</h2>
+            <canvas id="tempChart"></canvas>
+        </div>
+        <div class="card">
+            <h2>Humidity Trend (Last 10 readings)</h2>
+            <canvas id="humidChart"></canvas>
+        </div>
+    </div>
+
+    <!-- MQTT Control Card -->
+    <div class="card">
+        <h2><i class="fas fa-satellite-dish"></i> MQTT Connection Control</h2>
+        <div class="mqtt-controls">
+            <button class="mqtt-btn mqtt-btn-connect" onclick="connectMQTT()" id="connect-btn">
+                <i class="fas fa-plug"></i> Connect to MQTT
+            </button>
+            <button class="mqtt-btn mqtt-btn-disconnect" onclick="disconnectMQTT()" id="disconnect-btn">
+                <i class="fas fa-power-off"></i> Disconnect
+            </button>
+            <button class="mqtt-btn mqtt-btn-test" onclick="testMQTT()" id="test-btn">
+                <i class="fas fa-bolt"></i> Test Connection
+            </button>
+        </div>
+        <div style="text-align: center; margin-top: 15px; font-size: 12px; color: rgba(255,255,255,0.6);">
+            <i class="fas fa-info-circle"></i> Status: <span id="current-broker">Not connected</span>
+        </div>
+        <div style="text-align: center; margin-top: 10px; font-size: 11px; color: rgba(255,255,255,0.5);">
+            <strong>Configuration:</strong> broker.hivemq.com:1883 | Topic: rpi/sensors
+        </div>
+        
+        <!-- Debug Panel -->
+        <div class="debug-panel" id="debug-panel">
+            <div class="debug-title">Debug Log:</div>
+            <div id="debug-logs">Click "Connect to MQTT" to start...</div>
+        </div>
+    </div>
+</main>
+
+<footer>
+    © 2026 AgriSaarthi | Empowering Digital Agriculture | MQTT Real-time Farm Monitoring
+</footer>
+
+<script>
+    // MQTT Configuration
+    let mqttClient = null;
+    let isConnected = false;
+    let debugLogs = [];
+    
+    // Configuration - TRIAL ALL POSSIBLE TOPICS
+    let mqttConfig = {
+        broker: 'wss://broker.hivemq.com:8884/mqtt',
+        clientId: 'mqttx_bc5a518f' + Math.random().toString(36).substr(2, 9),
+        // Try all possible topics
+        topics: [
+                  // Your specified topic
+            'rpi4/sensors'     // From your config text
+        ]
+    };
+    
+    // Data storage
+    let latestData = {
+        temperature: null,
+        humidity: null,
+        gas: null,
+        soil: null,
+        lastUpdate: null
+    };
+    
+    // Chart configurations
+    const tempChart = new Chart(document.getElementById('tempChart'), {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Temperature (°C)',
+                data: [],
+                borderColor: '#7CFF00',
+                backgroundColor: '#7CFF0033',
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4,
+                pointBackgroundColor: '#7CFF00'
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { 
+                legend: { 
+                    labels: { color: '#ccc' }
+                } 
+            },
+            scales: {
+                x: { 
+                    ticks: { color: '#ccc' }, 
+                    grid: { display: false } 
+                },
+                y: { 
+                    ticks: { color: '#ccc' }, 
+                    grid: { color: 'rgba(255,255,255,0.05)' },
+                    title: {
+                        display: true,
+                        text: '°C',
+                        color: '#ccc'
+                    }
+                }
+            }
+        }
+    });
+
+    const humidChart = new Chart(document.getElementById('humidChart'), {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Humidity (%)',
+                data: [],
+                borderColor: '#00e5ff',
+                backgroundColor: '#00e5ff33',
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4,
+                pointBackgroundColor: '#00e5ff'
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { 
+                legend: { 
+                    labels: { color: '#ccc' }
+                } 
+            },
+            scales: {
+                x: { 
+                    ticks: { color: '#ccc' }, 
+                    grid: { display: false } 
+                },
+                y: { 
+                    ticks: { color: '#ccc' }, 
+                    grid: { color: 'rgba(255,255,255,0.05)' },
+                    title: {
+                        display: true,
+                        text: '%',
+                        color: '#ccc'
+                    }
+                }
+            }
+        }
+    });
+
+    // Debug logging function
+    function debugLog(message, type = 'info') {
+        const timestamp = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+        const logEntry = `[${timestamp}] ${message}`;
+        debugLogs.push({message: logEntry, type: type});
+        
+        // Keep only last 20 logs
+        if (debugLogs.length > 20) {
+            debugLogs.shift();
+        }
+        
+        // Update debug display
+        const debugElement = document.getElementById('debug-logs');
+        debugElement.innerHTML = debugLogs.map(log => 
+            `<div class="debug-log ${log.type === 'error' ? 'debug-error' : log.type === 'success' ? 'debug-success' : ''}">${log.message}</div>`
+        ).join('');
+        
+        // Scroll to bottom
+        debugElement.parentElement.scrollTop = debugElement.parentElement.scrollHeight;
+        
+        // Also log to console
+        console.log(`[${type.toUpperCase()}] ${message}`);
+    }
+
+    // Update UI status
+    function updateUIStatus(connected) {
+        isConnected = connected;
+        const statusText = document.getElementById('current-broker');
+        const connectBtn = document.getElementById('connect-btn');
+        const disconnectBtn = document.getElementById('disconnect-btn');
+        const testBtn = document.getElementById('test-btn');
+        
+        if (connected) {
+            statusText.textContent = `Connected to broker.hivemq.com`;
+            statusText.style.color = '#7CFF00';
+            
+            // Update button states
+            connectBtn.disabled = true;
+            connectBtn.innerHTML = '<i class="fas fa-check"></i> Connected';
+            connectBtn.style.opacity = '0.7';
+            
+            disconnectBtn.disabled = false;
+            testBtn.disabled = false;
+        } else {
+            statusText.textContent = 'Not connected';
+            statusText.style.color = '#ff5252';
+            
+            // Update button states
+            connectBtn.disabled = false;
+            connectBtn.innerHTML = '<i class="fas fa-plug"></i> Connect to MQTT';
+            connectBtn.style.opacity = '1';
+            
+            disconnectBtn.disabled = true;
+            testBtn.disabled = true;
+        }
+    }
+
+    // Update sensor displays
+    function updateSensorDisplays(data) {
+        const timestamp = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+        
+        // Update temperature
+        if (data.temperature !== undefined && data.temperature !== null) {
+            const temp = parseFloat(data.temperature);
+            if (!isNaN(temp)) {
+                document.getElementById('temp-val').textContent = `${temp.toFixed(1)} °C`;
+                document.getElementById('temp-status').className = 'status-indicator status-connected';
+                document.getElementById('temp-topic').textContent = `Last: ${timestamp}`;
+                document.getElementById('temp-topic').style.color = '#7CFF00';
+                
+                // Update chart
+                updateChart(tempChart, temp, timestamp);
+                latestData.temperature = temp;
+                
+                debugLog(`Temperature: ${temp}°C`, 'success');
+            }
+        }
+        
+        // Update humidity
+        if (data.humidity !== undefined && data.humidity !== null) {
+            const humid = parseFloat(data.humidity);
+            if (!isNaN(humid)) {
+                document.getElementById('humid-val').textContent = `${humid.toFixed(1)} %`;
+                document.getElementById('humid-status').className = 'status-indicator status-connected';
+                document.getElementById('humid-topic').textContent = `Last: ${timestamp}`;
+                document.getElementById('humid-topic').style.color = '#7CFF00';
+                
+                // Update chart
+                updateChart(humidChart, humid, timestamp);
+                latestData.humidity = humid;
+                
+                debugLog(`Humidity: ${humid}%`, 'success');
+            }
+        }
+        
+        // Update gas/air quality
+        if (data.gas !== undefined && data.gas !== null) {
+            const gasValue = data.gas.toString();
+            document.getElementById('gas-val').textContent = gasValue;
+            document.getElementById('gas-status').textContent = 'Air Quality';
+            latestData.gas = gasValue;
+            
+            // Color coding
+            const gasElement = document.getElementById('gas-val');
+            if (gasValue.includes('Normal') || gasValue.includes('Good')) {
+                gasElement.style.color = '#7CFF00';
+            } else if (gasValue.includes('Warning') || gasValue.includes('Poor')) {
+                gasElement.style.color = '#ffab40';
+            } else {
+                gasElement.style.color = '#ff5252';
+            }
+            
+            debugLog(`Air Quality: ${gasValue}`, 'success');
+        }
+        
+        // Update soil moisture
+        if (data.soil !== undefined && data.soil !== null) {
+            const soilValue = data.soil.toString();
+            document.getElementById('soil-val').textContent = soilValue;
+            document.getElementById('soil-status').textContent = 'Soil Condition';
+            latestData.soil = soilValue;
+            
+            // Color coding
+            const soilElement = document.getElementById('soil-val');
+            if (soilValue === 'WET' || soilValue.includes('Moist')) {
+                soilElement.style.color = '#2196f3';
+            } else if (soilValue === 'DRY') {
+                soilElement.style.color = '#ff9800';
+            } else {
+                soilElement.style.color = '#ff5252';
+            }
+            
+            debugLog(`Soil: ${soilValue}`, 'success');
+        }
+        
+        latestData.lastUpdate = new Date();
+    }
+
+    // Update chart
+    function updateChart(chart, value, label) {
+        chart.data.labels.push(label);
+        chart.data.datasets[0].data.push(value);
+        
+        if (chart.data.labels.length > 10) {
+            chart.data.labels.shift();
+            chart.data.datasets[0].data.shift();
+        }
+        
+        chart.update('none');
+    }
+
+    // Connect to MQTT - SIMPLIFIED VERSION
+    function connectMQTT() {
+        debugLog('Attempting to connect to MQTT broker...', 'info');
+        
+        // Clear previous connection
+        if (mqttClient) {
+            mqttClient.end();
+            mqttClient = null;
+        }
+        
+        // Show connecting status
+        document.getElementById('current-broker').textContent = 'Connecting...';
+        document.getElementById('current-broker').style.color = '#ff9800';
+        
+        // Generate unique client ID
+        const clientId = 'agrisarthi_' + Date.now();
+        
+        try {
+            debugLog(`Connecting to: ${mqttConfig.broker}`, 'info');
+            debugLog(`Client ID: ${clientId}`, 'info');
+            debugLog(`Subscribing to topics: ${mqttConfig.topics.join(', ')}`, 'info');
+            
+            mqttClient = mqtt.connect(mqttConfig.broker, {
+                clientId: clientId,
+                clean: true,
+                connectTimeout: 5000,
+                reconnectPeriod: 2000
+            });
+            
+            mqttClient.on('connect', () => {
+                debugLog('✅ Connected to MQTT broker successfully!', 'success');
+                updateUIStatus(true);
+                
+                // Subscribe to ALL possible topics
+                mqttConfig.topics.forEach(topic => {
+                    mqttClient.subscribe(topic, {qos: 0}, (err) => {
+                        if (err) {
+                            debugLog(`❌ Failed to subscribe to ${topic}: ${err.message}`, 'error');
+                        } else {
+                            debugLog(`✅ Subscribed to topic: ${topic}`, 'success');
+                        }
+                    });
+                });
+                
+                // Also try wildcard subscription
+                mqttClient.subscribe('#', {qos: 0}, (err) => {
+                    if (!err) {
+                        debugLog('✅ Also subscribed to wildcard topic: # (all topics)', 'success');
+                    }
+                });
+            });
+            
+            mqttClient.on('message', (topic, message) => {
+                const msg = message.toString();
+                debugLog(`📩 Received on ${topic}: ${msg}`, 'info');
+                
+                try {
+                    // Try to parse as JSON
+                    const data = JSON.parse(msg);
+                    debugLog(`✅ Parsed JSON data successfully`, 'success');
+                    debugLog(`Data: Temp=${data.temperature || 'N/A'}°C, Humid=${data.humidity || 'N/A'}%`, 'info');
+                    
+                    // Update displays with parsed data
+                    updateSensorDisplays(data);
+                    
+                } catch (jsonError) {
+                    // Not JSON, try to parse as simple values
+                    debugLog(`⚠️ Not valid JSON, trying alternative parsing...`, 'info');
+                    
+                    // Check if it contains temperature/humidity values
+                    const tempMatch = msg.match(/temperature[":\s]+([0-9.]+)/i);
+                    const humidMatch = msg.match(/humidity[":\s]+([0-9.]+)/i);
+                    const gasMatch = msg.match(/gas[":\s]+([^,}]+)/i);
+                    const soilMatch = msg.match(/soil[":\s]+([^,}]+)/i);
+                    
+                    const parsedData = {};
+                    
+                    if (tempMatch) parsedData.temperature = parseFloat(tempMatch[1]);
+                    if (humidMatch) parsedData.humidity = parseFloat(humidMatch[1]);
+                    if (gasMatch) parsedData.gas = gasMatch[1].replace(/"/g, '').trim();
+                    if (soilMatch) parsedData.soil = soilMatch[1].replace(/"/g, '').trim();
+                    
+                    // If we found any data, update displays
+                    if (Object.keys(parsedData).length > 0) {
+                        debugLog(`✅ Extracted data from text`, 'success');
+                        updateSensorDisplays(parsedData);
+                    } else {
+                        // Try parsing as simple number
+                        const numValue = parseFloat(msg);
+                        if (!isNaN(numValue)) {
+                            debugLog(`✅ Parsed as number: ${numValue}`, 'success');
+                            // Guess what type of data it is based on topic name
+                            if (topic.includes('temp') || topic.includes('temperature')) {
+                                updateSensorDisplays({temperature: numValue});
+                            } else if (topic.includes('humid') || topic.includes('humidity')) {
+                                updateSensorDisplays({humidity: numValue});
+                            }
+                        } else {
+                            debugLog(`❌ Could not parse message data`, 'error');
+                        }
+                    }
+                }
+            });
+            
+            mqttClient.on('error', (error) => {
+                debugLog(`❌ MQTT Error: ${error.message}`, 'error');
+                updateUIStatus(false);
+            });
+            
+            mqttClient.on('close', () => {
+                debugLog('🔌 MQTT connection closed', 'info');
+                updateUIStatus(false);
+            });
+            
+            mqttClient.on('offline', () => {
+                debugLog('🔌 MQTT went offline', 'info');
+                updateUIStatus(false);
+            });
+            
+            // Set timeout for connection attempt
+            setTimeout(() => {
+                if (!isConnected) {
+                    debugLog('❌ Connection timeout. Check if broker.hivemq.com is accessible from your network.', 'error');
+                    document.getElementById('current-broker').textContent = 'Connection failed';
+                    document.getElementById('current-broker').style.color = '#ff5252';
+                }
+            }, 10000);
+            
+        } catch (error) {
+            debugLog(`❌ Connection error: ${error.message}`, 'error');
+            updateUIStatus(false);
+            alert(`Connection failed: ${error.message}\n\nMake sure you're not blocking WebSocket connections.`);
+        }
+    }
+
+    // Disconnect from MQTT
+    function disconnectMQTT() {
+        if (mqttClient) {
+            mqttClient.end();
+            mqttClient = null;
+            debugLog('🔌 Disconnected from MQTT broker', 'info');
+            updateUIStatus(false);
+            
+            // Reset displays
+            document.getElementById('temp-val').textContent = '-- °C';
+            document.getElementById('humid-val').textContent = '-- %';
+            document.getElementById('gas-val').textContent = '--';
+            document.getElementById('soil-val').textContent = '--';
+            document.getElementById('gas-status').textContent = 'No Data';
+            document.getElementById('soil-status').textContent = 'No Data';
+            
+            document.getElementById('temp-status').className = 'status-indicator status-disconnected';
+            document.getElementById('humid-status').className = 'status-indicator status-disconnected';
+            document.getElementById('temp-topic').textContent = 'Not connected';
+            document.getElementById('humid-topic').textContent = 'Not connected';
+            document.getElementById('temp-topic').style.color = '';
+            document.getElementById('humid-topic').style.color = '';
+        }
+    }
+
+    // Test with simulated data
+    function testMQTT() {
+        if (!isConnected) {
+            alert('Please connect first!');
+            return;
+        }
+        
+        debugLog('🧪 Sending test data...', 'info');
+        
+        // Test data matching your format
+        const testData = {
+            temperature: 28.5,
+            humidity: 65.2,
+            gas: "Air Quality Normal",
+            soil: "WET"
+        };
+        
+        // Publish to test topic
+        const testTopic = 'agrisarthi/test';
+        mqttClient.publish(testTopic, JSON.stringify(testData), {qos: 0}, (err) => {
+            if (err) {
+                debugLog(`❌ Failed to publish test data: ${err.message}`, 'error');
+            } else {
+                debugLog(`✅ Test data published to ${testTopic}`, 'success');
+                debugLog(`Test data: ${JSON.stringify(testData)}`, 'info');
+                
+                // Also update displays directly
+                updateSensorDisplays(testData);
+                
+                alert('Test data sent! Check if it appears in the debug log.');
+            }
+        });
+    }
+
+    // Initialize on page load
+    window.addEventListener('load', () => {
+        debugLog('🌱 AgriSarthi Dashboard initialized', 'info');
+        debugLog('Click "Connect to MQTT" to start receiving data', 'info');
+        
+        // Initialize charts
+        updateUIStatus(false);
+        
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'c') {
+                connectMQTT();
+            } else if (e.ctrlKey && e.key === 'd') {
+                disconnectMQTT();
+            } else if (e.ctrlKey && e.key === 't') {
+                testMQTT();
+            }
+        });
+        
+        // Show keyboard shortcuts
+        debugLog('Keyboard shortcuts: Ctrl+C = Connect, Ctrl+D = Disconnect, Ctrl+T = Test', 'info');
+    });
+
+    // Export functions for debugging
+    window.debugMQTT = {
+        connect: connectMQTT,
+        disconnect: disconnectMQTT,
+        test: testMQTT,
+        getStatus: () => isConnected,
+        getLatestData: () => latestData,
+        getClient: () => mqttClient
+    };
+</script>
+
+</body>
+</html>

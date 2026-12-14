@@ -1,0 +1,31 @@
+# =====================================================================
+# AgriSarthi AI - Dataset configuration (YOLO format)
+# =====================================================================
+# This file tells YOLO WHERE your images are and WHAT the classes are.
+# Run train.py from inside the ai-service/ folder (train.py does this
+# for you automatically), so the relative paths below resolve correctly.
+#
+# Expected folder layout:
+#   data/
+#     images/train/*.jpg     <- training photos
+#     images/val/*.jpg       <- validation photos (never used for learning)
+#     labels/train/*.txt     <- one .txt per image: "class x_center y_center width height"
+#     labels/val/*.txt          (all numbers normalised between 0 and 1)
+#
+# Good public datasets to start from: PlantVillage, PlantDoc
+# (Kaggle / Roboflow Universe -> export in "YOLOv8" format).
+
+path: ./data           # dataset root folder
+train: images/train    # training images, relative to 'path'
+val: images/val        # validation images, relative to 'path'
+
+# Class names. The number is the class ID written in the label .txt files.
+# IMPORTANT: the order must match how YOU labelled the images.
+names:
+  0: healthy_leaf
+  1: bacterial_blight
+  2: leaf_rust
+  3: powdery_mildew
+  4: early_blight
+  5: late_blight
+  6: leaf_spot

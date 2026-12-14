@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriSarthi - Notifications</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; margin: 0; padding: 20px; }
+        .nav-header { background: #16a34a; color: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .notification-card { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 15px; border-left: 5px solid #16a34a; animation: slideIn 0.3s ease; }
+        .notification-card.warning { border-left-color: #eab308; }
+        .notification-card.danger { border-left-color: #dc2626; }
+        .time { font-size: 12px; color: #888; display: block; margin-top: 5px; }
+        h3 { margin: 0 0 5px 0; font-size: 18px; }
+        p { margin: 0; color: #4b5563; }
+        .empty-state { text-align: center; color: #9ca3af; margin-top: 50px; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .back-btn { color: white; text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="nav-header">
+        <a href="dashboard.html" class="back-btn">← Back</a>
+        <span>Live Alerts</span>
+        <span id="user-email" style="font-size: 12px; opacity: 0.8;"></span>
+    </div>
+
+    <div id="notification-list">
+        <div class="empty-state">No active alerts. Your farm is healthy! 🌿</div>
+    </div>
+</div>
+
+<script type="module">
+    import { getLoggedUserSession, fetchLatestFeed } from "./js/auth-helper.js";
+    import { THINGSPEAK_FIELDS as F, THRESHOLDS as T, REFRESH_MS } from "./js/config.js";
+
+    // FLOW: login check -> find this user's rover -> read newest ThingSpeak
+    // values -> compare with thresholds -> draw one card per problem.
+    getLoggedUserSession((session) => {
+        document.getElementById('user-email').innerText = session.email;
+
+        async function refresh() {
+            try {
+                const feed = await fetchLatestFeed(session);
+                if (feed) generateNotifications(feed);
+            } catch (e) { console.error("Alert refresh failed:", e); }
+        }
+        refresh();
+        setInterval(refresh, REFRESH_MS);
+    });
+
+    // Reads a numeric field. Returns null when the field is missing/empty.
+    function num(feed, fieldName) {
+        if (!fieldName) return null;
+        const v = parseFloat(feed[fieldName]);
+        return Number.isNaN(v) ? null : v;
+    }
+
+    function generateNotifications(feed) {
+        const list = document.getElementById('notification-list');
+        list.innerHTML = '';
+        let hasAlerts = false;
+        const alert = (title, msg, type) => { addCard(title, msg, type); hasAlerts = true; };
+
+        const soil = num(feed, F.soil), temp = num(feed, F.temperature), bat = num(feed, F.battery);
+        const tank = num(feed, F.tank), gas = num(feed, F.gas), dist = num(feed, F.distance);
+
+        if (soil !== null && soil < T.soilLow)
+            alert("Low Soil Moisture", `Critical: soil moisture is ${soil}%. Please check irrigation.`, "danger");
+        if (temp !== null && temp > T.tempHigh)
+            alert("High Temperature", `Warning: ambient temperature is ${temp}°C.`, "warning");
+        if (bat !== null && bat < T.batteryLow)
+            alert("Low Battery", `Rover battery is at ${bat}%. Recharge soon.`, "warning");
+        if (tank !== null && tank < T.tankLow)
+            alert("Low Water in Tank", `Water tank is at ${tank}%. Refill soon.`, "warning");
+        if (gas !== null && gas > T.gasHigh)
+            alert("⚠️ Harmful Gas Detected", `DANGER: gas level is ${gas} PPM. Move rover to safety!`, "danger");
+        if (dist !== null && dist < T.obstacleCm)
+            alert("🛑 Obstacle Blocked", `Obstacle detected within ${dist} cm. Path is blocked!`, "danger");
+
+        if (!hasAlerts)
+            list.innerHTML = '<div class="empty-state">No active alerts. Your farm is healthy! 🌿</div>';
+    }
+
+    function addCard(title, message, type) {
+        const card = document.createElement('div');
+        card.className = `notification-card ${type}`;
+        // textContent (not innerHTML) so sensor data can never inject HTML.
+        const h3 = document.createElement('h3'); h3.textContent = title;
+        const p = document.createElement('p'); p.textContent = message;
+        const t = document.createElement('span'); t.className = 'time'; t.textContent = 'Just now';
+        card.append(h3, p, t);
+        document.getElementById('notification-list').appendChild(card);
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roller Control - AgriSarthi</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.1;
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(74, 124, 44, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(95, 163, 59, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(45, 80, 22, 0.3) 0%, transparent 50%);
+            animation: bgFloat 20s ease-in-out infinite;
+        }
+
+        @keyframes bgFloat {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-20px) scale(1.05); }
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            position: relative;
+            z-index: 10;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: white;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #4a7c2c 0%, #5fa33b 100%);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 8px 20px rgba(74, 124, 44, 0.4);
+            animation: logoFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes logoFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .logo h1 {
+            font-size: 28px;
+            font-weight: 700;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateX(-5px);
+        }
+
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Title */
+        .title-section {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        .title-section h2 {
+            font-size: 48px;
+            font-weight: 800;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .title-section p {
+            font-size: 18px;
+            opacity: 0.95;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Main Grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 35px;
+            align-items: start;
+        }
+
+        /* Camera Section */
+        .camera-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            animation: slideInLeft 0.6s ease-out;
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .camera-title {
+            font-size: 24px;
+            color: #2d5016;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .camera-feed {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            background: linear-gradient(135deg, #1a1a1a, #2d2d2d);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            border: 3px solid #2d5016;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .camera-feed::before {
+            content: '📷';
+            font-size: 80px;
+            opacity: 0.3;
+            position: absolute;
+        }
+
+        .camera-feed.live::before {
+            animation: cameraFlash 2s ease-in-out infinite;
+        }
+
+        @keyframes cameraFlash {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.6; }
+        }
+
+        .camera-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        .camera-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 16px;
+        }
+
+        .detection-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .detection-overlay.object-detected {
+            border-color: #f44336;
+            background: rgba(244, 67, 54, 0.1);
+        }
+
+        .detection-text {
+            color: white;
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: none;
+            background: rgba(244, 67, 54, 0.8);
+            padding: 8px 16px;
+            border-radius: 10px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .detection-text.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Status Bar */
+        .status-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .status-item {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .status-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .status-value {
+            font-size: 18px;
+            font-weight: 800;
+            color: #2d5016;
+        }
+
+        .camera-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .camera-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .camera-btn-start {
+            background: linear-gradient(135deg, #4caf50, #66bb6a);
+            color: white;
+        }
+
+        .camera-btn-stop {
+            background: linear-gradient(135deg, #f44336, #e53935);
+            color: white;
+        }
+
+        .camera-btn-capture {
+            background: linear-gradient(135deg, #ff9800, #f57c00);
+            color: white;
+        }
+
+        .camera-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Remote Control Section */
+        .remote-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            animation: slideInRight 0.6s ease-out;
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .remote-title {
+            font-size: 24px;
+            color: #2d5016;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-align: center;
+            justify-content: center;
+        }
+
+        /* Remote Device */
+        .remote-device {
+            background: linear-gradient(135deg, #2d3436 0%, #636e72 100%);
+            border-radius: 40px;
+            padding: 30px 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .remote-status {
+            color: #4caf50;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+        }
+
+        /* Control Pad */
+        .control-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0;
+            margin-bottom: 20px;
+            width: 280px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .pad-empty {
+            background: transparent;
+        }
+
+        .pad-btn {
+            width: 100%;
+            aspect-ratio: 1;
+            border: none;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #4caf50, #66bb6a);
+            color: white;
+            font-weight: 700;
+            transition: all 0.2s ease;
+            box-shadow: 0 8px 20px rgba(76, 175, 80, 0.3);
+            user-select: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* Center button styling */
+        .pad-btn:nth-child(5) {
+            grid-column: 2;
+            grid-row: 2;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Top button (Forward) */
+        .pad-btn:nth-child(2) {
+            grid-column: 2;
+            grid-row: 1;
+            border-radius: 50% 50% 0 0;
+            box-shadow: 0 -4px 20px rgba(76, 175, 80, 0.4);
+        }
+
+        /* Bottom button (Backward) */
+        .pad-btn:nth-child(8) {
+            grid-column: 2;
+            grid-row: 3;
+            border-radius: 0 0 50% 50%;
+            box-shadow: 0 4px 20px rgba(76, 175, 80, 0.4);
+        }
+
+        /* Left button */
+        .pad-btn:nth-child(4) {
+            grid-column: 1;
+            grid-row: 2;
+            border-radius: 50% 0 0 50%;
+            box-shadow: -4px 0 20px rgba(76, 175, 80, 0.4);
+        }
+
+        /* Right button */
+        .pad-btn:nth-child(6) {
+            grid-column: 3;
+            grid-row: 2;
+            border-radius: 0 50% 50% 0;
+            box-shadow: 4px 0 20px rgba(76, 175, 80, 0.4);
+        }
+
+        .pad-btn-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 8px;
+            font-weight: 600;
+        }
+
+        .pad-btn-icon {
+            font-size: 32px;
+            margin-bottom: 4px;
+        }
+
+        .pad-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 8px rgba(76, 175, 80, 0.5);
+        }
+
+        .pad-btn:hover {
+            transform: scale(1.05);
+            filter: brightness(1.1);
+        }
+
+        /* Speed Slider */
+        .speed-control {
+            margin-bottom: 25px;
+        }
+
+        .speed-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            display: block;
+            font-weight: 600;
+        }
+
+        .speed-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 10px;
+            background: linear-gradient(90deg, #f44336, #ffc107, #4caf50);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            margin-bottom: 8px;
+        }
+
+        .speed-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        .speed-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 6px 18px rgba(102, 126, 234, 0.6);
+        }
+
+        .speed-slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+            border: none;
+            transition: all 0.2s ease;
+        }
+
+        .speed-value {
+            text-align: center;
+            font-size: 14px;
+            color: #2d5016;
+            font-weight: 700;
+        }
+
+        /* Roller Status */
+        .roller-status {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .status-indicator.running {
+            background: #4caf50;
+            box-shadow: 0 0 15px rgba(76, 175, 80, 0.6);
+        }
+
+        .status-indicator.stopped {
+            background: #9e9e9e;
+            box-shadow: 0 0 15px rgba(158, 158, 158, 0.2);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .roller-status-text {
+            font-size: 16px;
+            font-weight: 700;
+            color: #2d5016;
+        }
+
+        /* Emergency Stop */
+        .emergency-stop {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #f44336, #d32f2f);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 8px 20px rgba(244, 67, 54, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .emergency-stop:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(244, 67, 54, 0.5);
+        }
+
+        .emergency-stop:active {
+            transform: translateY(0);
+            box-shadow: 0 4px 10px rgba(244, 67, 54, 0.4);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            .title-section h2 {
+                font-size: 32px;
+            }
+
+            .control-pad {
+                gap: 8px;
+            }
+
+            .pad-btn {
+                padding: 25px 15px;
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon">🌾</div>
+            <h1>AgriSarthi</h1>
+        </div>
+        <button class="back-btn" onclick="goBack()">← Back to Dashboard</button>
+    </header>
+
+    <div class="container">
+        <!-- Title -->
+        <div class="title-section">
+            <h2>🚜 Roller Control System</h2>
+            <p>Control your roller with live camera monitoring</p>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-grid">
+            <!-- Camera Section (Left) -->
+            <div class="camera-section">
+                <h3 class="camera-title">📹 Live Camera Feed</h3>
+
+                <div class="camera-feed live" id="cameraFeed">
+                    <div class="camera-placeholder" id="placeholder">
+                        Camera Offline - Connect to start
+                    </div>
+                    <video id="cameraVideo" class="camera-video"></video>
+                </div>
+
+                <!-- Status Bar -->
+                <div class="status-bar">
+                    <div class="status-item">
+                        <div class="status-label">🎥 Camera Status</div>
+                        <div class="status-value" id="cameraStatus">Offline</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-label">🚨 Detection</div>
+                        <div class="status-value" id="detectionStatus">Clear</div>
+                    </div>
+                </div>
+
+                <!-- Camera Source Selector -->
+                <div class="camera-source-selector" style="margin-bottom: 15px; display: flex; gap: 10px; justify-content: center;">
+                    <label style="color: white; display: flex; align-items: center; gap: 8px;">
+                        <input type="radio" name="cameraSource" value="browser" checked onchange="setCameraSource('browser')" style="cursor: pointer;">
+                        📱 Browser Camera
+                    </label>
+                    <label style="color: white; display: flex; align-items: center; gap: 8px;">
+                        <input type="radio" name="cameraSource" value="esp32" onchange="setCameraSource('esp32')" style="cursor: pointer;">
+                        📹 ESP32 Camera
+                    </label>
+                    <button class="camera-btn" onclick="openCameraSettings()" style="background: rgba(74, 124, 44, 0.7); padding: 8px 15px; font-size: 12px;">
+                        ⚙️ Settings
+                    </button>
+                </div>
+
+                <!-- Camera Controls -->
+                <div class="camera-controls">
+                    <button class="camera-btn camera-btn-start" onclick="startCamera()">
+                        ▶️ Start Camera
+                    </button>
+                    <button class="camera-btn camera-btn-stop" onclick="stopCamera()">
+                        ⏹️ Stop Camera
+                    </button>
+                    <button class="camera-btn camera-btn-capture" onclick="capturePhoto()">
+                        📸 Capture Photo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Remote Control Section (Right) -->
+            <div class="remote-section">
+                <h3 class="remote-title">🎮 Remote Control</h3>
+
+                <!-- Remote Device -->
+                <div class="remote-device">
+                    <div class="remote-status">🔴 READY</div>
+
+                    <!-- Roller Status -->
+                    <div class="roller-status">
+                        <span class="status-indicator stopped" id="rollerIndicator"></span>
+                        <span class="roller-status-text" id="rollerStatusText">STOPPED</span>
+                    </div>
+
+                    <!-- Control Pad -->
+                    <div class="control-pad">
+                        <div class="pad-empty"></div>
+                        <button class="pad-btn" onmousedown="moveRoller('forward')" onmouseup="stopRoller()" ontouchstart="moveRoller('forward')" ontouchend="stopRoller()" title="Move Forward">
+                            <span class="pad-btn-icon">⬆️</span>
+                            <span class="pad-btn-label">Forward</span>
+                        </button>
+                        <div class="pad-empty"></div>
+
+                        <button class="pad-btn" onmousedown="moveRoller('left')" onmouseup="stopRoller()" ontouchstart="moveRoller('left')" ontouchend="stopRoller()" title="Move Left">
+                            <span class="pad-btn-icon">⬅️</span>
+                            <span class="pad-btn-label">Left</span>
+                        </button>
+                        <button class="pad-btn" onmousedown="rotateRoller('cw')" onmouseup="stopRoller()" ontouchstart="rotateRoller('cw')" ontouchend="stopRoller()" title="Clockwise Rotation">
+                            <span class="pad-btn-icon">🔄</span>
+                        </button>
+                        <button class="pad-btn" onmousedown="moveRoller('right')" onmouseup="stopRoller()" ontouchstart="moveRoller('right')" ontouchend="stopRoller()" title="Move Right">
+                            <span class="pad-btn-icon">➡️</span>
+                            <span class="pad-btn-label">Right</span>
+                        </button>
+
+                        <div class="pad-empty"></div>
+                        <button class="pad-btn" onmousedown="moveRoller('backward')" onmouseup="stopRoller()" ontouchstart="moveRoller('backward')" ontouchend="stopRoller()" title="Move Backward">
+                            <span class="pad-btn-icon">⬇️</span>
+                            <span class="pad-btn-label">Backward</span>
+                        </button>
+                        <div class="pad-empty"></div>
+                    </div>
+
+                    <!-- Speed Control -->
+                    <div class="speed-control">
+                        <label class="speed-label">Speed Control</label>
+                        <input type="range" class="speed-slider" id="speedSlider" min="0" max="100" value="50" oninput="updateSpeed(this.value)">
+                        <div class="speed-value" id="speedValue">50%</div>
+                    </div>
+
+                    <!-- Remote Settings -->
+                    <div class="remote-settings" style="margin-top: 15px; display: flex; gap: 10px;">
+                        <button class="camera-btn" onclick="openRemoteSettings()" style="background: rgba(102, 126, 234, 0.7); padding: 10px 15px; font-size: 12px; flex: 1;">
+                            ⚙️ Remote Settings
+                        </button>
+                    </div>
+
+                    <!-- Emergency Stop -->
+                    <button class="emergency-stop" onclick="emergencyStop()">
+                        🛑 EMERGENCY STOP
+                    </button>
+
+                    <!-- Auto Mode Control -->
+                    <div class="auto-control" style="margin-top: 15px; display: flex; gap: 10px;">
+                        <button class="auto-btn" id="autoModeBtn" onclick="toggleAutoMode()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 12px 25px; border: 2px solid white; color: white; border-radius: 12px; font-size: 14px; font-weight: bold; cursor: pointer; flex: 1; transition: 0.3s;">
+                            ⚡ AUTO MODE: OFF
+                        </button>
+                    </div>
+
+                    <!-- Auto Mode Status -->
+                    <div id="autoModeStatus" style="margin-top: 10px; padding: 12px; background: rgba(255, 255, 255, 0.1); border-radius: 8px; color: white; text-align: center; display: none;">
+                        <p style="margin: 0; font-weight: bold;">🤖 Auto Mode Active</p>
+                        <p style="margin: 5px 0 0 0; font-size: 12px;">Roller operating automatically</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Canvas for Photo Capture -->
+    <canvas id="captureCanvas" style="display: none;"></canvas>
+
+    <script>
+        let cameraActive = false;
+        let rollerMoving = false;
+        let currentSpeed = 50;
+        let objectDetected = false;
+        let detectionCheckInterval;
+
+        // Camera stream + motion detection variables
+        let cameraStream = null;
+        let detectionAnimationId = null;
+        let detectionCanvas = null;
+        let detectionCtx = null;
+        let prevImageData = null;
+        let currentCameraSource = 'browser'; // 'browser' or 'esp32'
+        //let esp32StreamUrl = localStorage.getItem('esp32StreamUrl') || 'http://10.147.209.165:81/stream';
+        let esp32StreamUrl = localStorage.getItem('esp32StreamUrl') || 'http://192.168.1.105:81/stream'; // change IP
+        let esp32MjpegImg = null;
+
+        // Remote Control variables
+        let remoteControlUrl = localStorage.getItem('remoteControlUrl') || 'http://192.168.1.100:81';
+
+        // Set camera source
+        function setCameraSource(source) {
+            stopCamera();
+            currentCameraSource = source;
+            console.log('📷 Camera source changed to:', source);
+        }
+
+        // Open camera settings modal
+        function openCameraSettings() {
+            const url = prompt('Enter ESP32 Camera Stream URL\n(Default: http://10.147.209.165:81/stream)', esp32StreamUrl);
+            if (url !== null && url.trim()) {
+                esp32StreamUrl = url.trim();
+                localStorage.setItem('esp32StreamUrl', esp32StreamUrl);
+                alert('✅ ESP32 stream URL saved: ' + esp32StreamUrl);
+            }
+        }
+
+        // Open Remote Control Settings
+        function openRemoteSettings() {
+            const url = prompt('Enter Remote Control IP Address\n(Default: http://192.168.1.101:8080)', remoteControlUrl);
+            if (url !== null && url.trim()) {
+                remoteControlUrl = url.trim();
+                localStorage.setItem('remoteControlUrl', remoteControlUrl);
+                alert('✅ Remote control IP address saved: ' + remoteControlUrl);
+                console.log('🎮 Remote control URL updated:', remoteControlUrl);
+            }
+        }
+
+        // Start Camera - uses getUserMedia for browser or MJPEG for ESP32
+        async function startCamera() {
+            if (currentCameraSource === 'esp32') {
+                startESP32Camera();
+            } else {
+                startBrowserCamera();
+            }
+        }
+
+        // Start Browser Camera - uses getUserMedia for live feed
+        async function startBrowserCamera() {
+            const video = document.getElementById('cameraVideo');
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    alert('Camera access is not supported by this browser.');
+                    return;
+                }
+
+                // Request environment camera if available
+                cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+                video.srcObject = cameraStream;
+                video.style.display = 'block';
+                await video.play();
+
+                cameraActive = true;
+                document.getElementById('cameraStatus').textContent = 'Online (Browser)';
+                document.getElementById('placeholder').style.display = 'none';
+                document.getElementById('cameraFeed').classList.add('live');
+                console.log('📷 Browser camera started (live)');
+
+                // Start lightweight motion/object detection
+                startObjectDetection();
+            } catch (err) {
+                console.error('Browser camera start error:', err);
+                alert('Unable to access camera: ' + (err.message || err));
+            }
+        }
+
+
+
+
+
+
+        // Start ESP32 MJPEG Camera
+        function startESP32Camera() {
+    try {
+        stopCamera();
+
+        const cameraFeed = document.getElementById('cameraFeed');
+
+        esp32MjpegImg = document.createElement('img');
+        esp32MjpegImg.src = esp32StreamUrl + '?t=' + Date.now();
+        esp32MjpegImg.style.width = '100%';
+        esp32MjpegImg.style.height = '100%';
+        esp32MjpegImg.style.objectFit = 'cover';
+        esp32MjpegImg.style.borderRadius = '20px';
+
+        esp32MjpegImg.onerror = () => {
+            alert("❌ ESP32 Camera not reachable!\nCheck IP and WiFi.");
+            stopCamera();
+        };
+
+        esp32MjpegImg.onload = () => {
+            cameraActive = true;
+            document.getElementById('cameraStatus').textContent = 'Online (ESP32)';
+            document.getElementById('placeholder').style.display = 'none';
+            document.getElementById('cameraFeed').classList.add('live');
+            console.log("📷 ESP32 stream connected");
+        };
+
+        cameraFeed.appendChild(esp32MjpegImg);
+
+    } catch (err) {
+        console.error(err);
+        alert("ESP32 Camera Error");
+    }
+}
+
+
+
+
+
+
+
+
+function stopCamera() {
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+    }
+
+    const video = document.getElementById('cameraVideo');
+    if (video) {
+        video.pause();
+        video.srcObject = null;
+        video.style.display = 'none';
+    }
+
+    if (esp32MjpegImg) {
+        esp32MjpegImg.remove();
+        esp32MjpegImg = null;
+    }
+
+    cameraActive = false;
+    document.getElementById('cameraStatus').textContent = 'Offline';
+    document.getElementById('placeholder').style.display = 'flex';
+    document.getElementById('cameraFeed').classList.remove('live');
+
+    console.log("📷 Camera stopped");
+}
+
+
+
+
+
+
+
+
+
+        // Start object/motion detection using frame differencing
+        function startObjectDetection() {
+            const video = document.getElementById('cameraVideo');
+            // create an offscreen canvas to analyze frames
+            if (!detectionCanvas) {
+                detectionCanvas = document.createElement('canvas');
+                detectionCtx = detectionCanvas.getContext('2d');
+            }
+            prevImageData = null;
+            detectionLoop();
+        }
+
+        function detectionLoop() {
+            const video = document.getElementById('cameraVideo');
+            if (!cameraActive || !video || video.readyState < 2) {
+                detectionAnimationId = requestAnimationFrame(detectionLoop);
+                return;
+            }
+
+            // keep analysis at smaller resolution for speed
+            const w = 320;
+            const h = Math.round(video.videoHeight * (w / video.videoWidth) || 240);
+            detectionCanvas.width = w;
+            detectionCanvas.height = h;
+            detectionCtx.drawImage(video, 0, 0, w, h);
+            const imageData = detectionCtx.getImageData(0, 0, w, h);
+
+            if (prevImageData) {
+                let diffCount = 0;
+                for (let i = 0; i < imageData.data.length; i += 4) {
+                    const r = imageData.data[i], g = imageData.data[i + 1], b = imageData.data[i + 2];
+                    const pr = prevImageData.data[i], pg = prevImageData.data[i + 1], pb = prevImageData.data[i + 2];
+                    const d = Math.abs(r - pr) + Math.abs(g - pg) + Math.abs(b - pb);
+                    if (d > 40) diffCount++;
+                }
+                const motionPercent = (diffCount / (w * h)) * 100;
+                // adjust threshold to your environment
+                if (motionPercent > 1.2) {
+                    objectDetected = true;
+                    document.getElementById('detectionOverlay').classList.add('object-detected');
+                    document.getElementById('detectionText').classList.add('show');
+                    document.getElementById('detectionStatus').textContent = '🚨 Detected!';
+                } else {
+                    objectDetected = false;
+                    clearDetection();
+                }
+            }
+
+            prevImageData = imageData;
+            detectionAnimationId = requestAnimationFrame(detectionLoop);
+        }
+
+        function clearDetection() {
+            const overlay = document.getElementById('detectionOverlay');
+            const text = document.getElementById('detectionText');
+            if (overlay) overlay.classList.remove('object-detected');
+            if (text) text.classList.remove('show');
+            const statusEl = document.getElementById('detectionStatus');
+            if (statusEl) statusEl.textContent = 'Clear';
+        }
+
+        // Move Roller
+        function moveRoller(direction) {
+            rollerMoving = true;
+            const directions = {
+                'forward': '⬆️ Moving Forward',
+                'backward': '⬇️ Moving Backward',
+                'left': '⬅️ Turning Left',
+                'right': '➡️ Turning Right'
+            };
+            
+            document.getElementById('rollerStatusText').textContent = directions[direction];
+            document.getElementById('rollerIndicator').classList.remove('stopped');
+            document.getElementById('rollerIndicator').classList.add('running');
+            console.log(`🚜 Roller moving ${direction} at ${currentSpeed}% - Remote: ${remoteControlUrl}`);
+            
+            // Send command to remote control device
+            sendRemoteCommand('move', direction, currentSpeed);
+        }
+
+        // Rotate Roller
+        function rotateRoller(direction) {
+            rollerMoving = true;
+            document.getElementById('rollerStatusText').textContent = '🔄 Rotating';
+            document.getElementById('rollerIndicator').classList.remove('stopped');
+            document.getElementById('rollerIndicator').classList.add('running');
+            console.log(`🚜 Roller rotating ${direction === 'cw' ? 'clockwise' : 'counter-clockwise'} - Remote: ${remoteControlUrl}`);
+            
+            // Send command to remote control device
+            sendRemoteCommand('rotate', direction, currentSpeed);
+        }
+
+        // Stop Roller
+        function stopRoller() {
+            rollerMoving = false;
+            document.getElementById('rollerStatusText').textContent = 'STOPPED';
+            document.getElementById('rollerIndicator').classList.add('stopped');
+            document.getElementById('rollerIndicator').classList.remove('running');
+            console.log('⏹️ Roller stopped');
+            
+            // Send stop command to remote control device
+            sendRemoteCommand('stop', null, 0);
+        }
+
+        // Send Command to Remote Control Device
+        function sendRemoteCommand(action, direction, speed) {
+            // This function sends commands to the remote control device at remoteControlUrl
+            // Example API calls can be added here based on your remote device's API
+            try {
+                const commandData = {
+                    action: action,
+                    direction: direction,
+                    speed: speed,
+                    timestamp: new Date().toISOString()
+                };
+                
+                // Uncomment below to actually send commands to the remote device
+                // fetch(remoteControlUrl + '/command', {
+                //     method: 'POST',
+                //     headers: { 'Content-Type': 'application/json' },
+                //     body: JSON.stringify(commandData)
+                // })
+                // .catch(err => console.error('Remote command error:', err));
+                
+                console.log('📡 Remote command:', commandData);
+            } catch (error) {
+                console.error('Error sending remote command:', error);
+            }
+        }
+
+        // Update Speed
+        function updateSpeed(value) {
+            currentSpeed = value;
+            document.getElementById('speedValue').textContent = value + '%';
+            if (rollerMoving) {
+                console.log(`📊 Speed updated to ${value}%`);
+            }
+        }
+
+        // Emergency Stop
+        function emergencyStop() {
+            rollerMoving = false;
+            stopCamera();
+            document.getElementById('rollerStatusText').textContent = 'EMERGENCY STOP';
+            document.getElementById('rollerIndicator').classList.add('stopped');
+            console.log('🛑 EMERGENCY STOP ACTIVATED!');
+            alert('⚠️ EMERGENCY STOP ACTIVATED!\nAll systems halted immediately.');
+        }
+
+        function goBack() {
+            // Prefer to go back in history when possible, otherwise go to dashboard
+            try {
+                if (document.referrer && document.referrer.includes(location.hostname)) {
+                    window.history.back();
+                    return;
+                }
+            } catch (e) {
+                // ignore
+            }
+            window.location.href = 'index.html';
+        }
+
+        // Initialize
+        window.addEventListener('load', () => {
+            console.log('🚜 Roller Control System Ready');
+        });
+
+        // Capture Photo from Live Camera Feed
+        function capturePhoto() {
+            const video = document.getElementById('cameraVideo');
+            const canvas = document.getElementById('captureCanvas');
+            const cameraFeed = document.getElementById('cameraFeed');
+
+            // Check if camera is active
+            if (!cameraActive) {
+                alert('⚠️ Please start the camera first!');
+                console.log('❌ Camera not active');
+                return;
+            }
+
+            try {
+                // Set canvas dimensions to match video
+                canvas.width = video.videoWidth || 640;
+                canvas.height = video.videoHeight || 480;
+
+                // Draw video frame to canvas
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+                // Convert canvas to blob and download
+                canvas.toBlob(function(blob) {
+                    // Create download link
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    
+                    // Generate filename with timestamp
+                    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+                    a.download = `roller-photo-${timestamp}.png`;
+                    
+                    // Trigger download
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                    
+                    // Show success message
+                    console.log('📸 Photo captured and saved: ' + a.download);
+                    alert('✅ Photo captured and saved!\nFile: ' + a.download);
+                }, 'image/png');
+            } catch (error) {
+                console.error('❌ Error capturing photo:', error);
+                alert('❌ Error capturing photo. Please try again.');
+            }
+        }
+
+        // ============ AUTO MODE FUNCTIONS ============
+        let autoModeActive = false;
+        let autoModeInterval = null;
+        const autoModeSequence = ['forward', 'left', 'backward', 'right'];
+        let autoModeIndex = 0;
+
+        function toggleAutoMode() {
+            autoModeActive = !autoModeActive;
+            const btn = document.getElementById('autoModeBtn');
+            const statusDiv = document.getElementById('autoModeStatus');
+
+            if (autoModeActive) {
+                // Enable Auto Mode
+                btn.style.background = 'linear-gradient(135deg, #4caf50 0%, #2e7d32 100%)';
+                btn.textContent = '⚡ AUTO MODE: ON';
+                statusDiv.style.display = 'block';
+                console.log('🤖 AUTO MODE ACTIVATED');
+                startAutoMode();
+            } else {
+                // Disable Auto Mode
+                btn.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                btn.textContent = '⚡ AUTO MODE: OFF';
+                statusDiv.style.display = 'none';
+                stopAutoMode();
+                console.log('🤖 AUTO MODE DEACTIVATED');
+            }
+        }
+
+        function startAutoMode() {
+            console.log('🚀 Starting automatic roller control...');
+            autoModeIndex = 0;
+            
+            // Auto mode cycles through directions every 3 seconds
+            autoModeInterval = setInterval(() => {
+                const direction = autoModeSequence[autoModeIndex];
+                moveRoller(direction);
+                
+                // Update UI
+                const directionEmojis = {
+                    'forward': '⬆️ Moving Forward',
+                    'left': '⬅️ Turning Left',
+                    'backward': '⬇️ Moving Backward',
+                    'right': '➡️ Turning Right'
+                };
+                
+                document.getElementById('rollerStatusText').textContent = directionEmojis[direction];
+                console.log(`🚜 Auto Mode: ${directionEmojis[direction]}`);
+                
+                autoModeIndex = (autoModeIndex + 1) % autoModeSequence.length;
+            }, 3000); // Change direction every 3 seconds
+
+            // Start camera if not already running
+            if (!cameraActive) {
+                startCamera();
+            }
+        }
+
+        function stopAutoMode() {
+            console.log('⏹️ Stopping automatic roller control...');
+            if (autoModeInterval) {
+                clearInterval(autoModeInterval);
+                autoModeInterval = null;
+            }
+            stopRoller();
+            document.getElementById('rollerStatusText').textContent = 'STOPPED';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# Python 3.9 - 3.12 recommended. Install with:  pip install -r requirements.txt
+ultralytics>=8.2.0        # YOLOv8 (training + inference)
+opencv-python>=4.9.0      # reading images / webcam, drawing boxes
+numpy>=1.26.0             # array maths (images are numpy arrays)
+matplotlib>=3.8.0         # plots produced during training
+pyyaml>=6.0               # reads data.yaml
+flask>=3.0.0              # tiny web server used by server.py
+flask-cors>=4.0.0         # lets the website (another origin) call the server

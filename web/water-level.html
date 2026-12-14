@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgriSarthi - Tank Level</title>
+<style>
+body { background: #ecf9ff; font-family: Arial, sans-serif; margin: 0; }
+.back-btn { position: fixed; top: 20px; right: 20px; background: #0984e3; color: white;
+            padding: 10px 18px; border-radius: 25px; text-decoration: none; }
+.container { text-align: center; padding: 30px; }
+.tank { width: 200px; height: 360px; border: 6px solid #0984e3; border-radius: 12px;
+        margin: auto; position: relative; background: #dfe6e9; overflow: hidden; }
+.water { position: absolute; bottom: 0; width: 100%; height: 0%;
+         background: linear-gradient(to top, #00cec9, #74b9ff); transition: height 0.8s ease; }
+.label { margin-top: 20px; font-size: 18px; color: #0984e3; }
+.low .water { background: linear-gradient(to top, #d63031, #fab1a0); }
+</style>
+</head>
+<body>
+<a href="dashboard.html" class="back-btn">⬅ Dashboard</a>
+<div class="container">
+    <h2>🚰 Tank Level Visualization</h2>
+    <div class="tank" id="tank"><div class="water" id="water"></div></div>
+    <div class="label" id="label">Water Level: loading...</div>
+</div>
+
+<script type="module">
+import { getLoggedUserSession, fetchLatestFeed } from "./js/auth-helper.js";
+import { THINGSPEAK_FIELDS, REFRESH_MS, THRESHOLDS } from "./js/config.js";
+
+getLoggedUserSession((session) => {
+    async function refresh() {
+        try {
+            const feed = await fetchLatestFeed(session);
+            if (!feed) { document.getElementById("label").innerText = "No data yet"; return; }
+            // Clamp to 0-100 so a bad sensor reading can't break the drawing.
+            const pct = Math.min(100, Math.max(0, parseFloat(feed[THINGSPEAK_FIELDS.tank]) || 0));
+            document.getElementById("water").style.height = pct + "%";
+            document.getElementById("label").innerText = `Water Level: ${pct.toFixed(0)}%`;
+            document.getElementById("tank").classList.toggle("low", pct < THRESHOLDS.tankLow);
+        } catch (e) { document.getElementById("label").innerText = "Offline"; }
+    }
+    refresh();
+    setInterval(refresh, REFRESH_MS);
+});
+</script>
+</body>
+</html>
